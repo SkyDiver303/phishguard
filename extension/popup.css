@@ -1,0 +1,163 @@
+:root {
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  width: 380px;
+  margin: 0;
+  background: #f7f4ef;
+  color: #1c1917;
+  font: 16px/1.45 "Segoe UI", system-ui, sans-serif;
+}
+
+.top {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 14px 16px 10px;
+  background: #12355b;
+  color: #fff;
+}
+
+.top h1 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.2;
+}
+
+.page {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: #d6e2f0;
+  word-break: break-all;
+}
+
+main {
+  max-height: 460px;
+  overflow: auto;
+  padding: 12px 14px 4px;
+}
+
+.empty, .note {
+  margin: 0 0 12px;
+  padding: 12px;
+  background: #fff;
+  border: 1px solid #e7e5e4;
+  border-radius: 10px;
+}
+
+.empty strong {
+  display: block;
+  margin-bottom: 4px;
+  color: #166534;
+}
+
+.summary {
+  margin: 0 0 10px;
+  font-size: 17px;
+}
+
+.card {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  background: #fff;
+  border: 1px solid #e7e5e4;
+  border-left-width: 6px;
+  border-radius: 10px;
+}
+
+.card.high {
+  border-left-color: #e11d48;
+}
+
+.card.caution {
+  border-left-color: #c2410c;
+}
+
+.badge {
+  display: inline-block;
+  margin-bottom: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.card.high .badge {
+  background: #9f1239;
+}
+
+.card.caution .badge {
+  background: #9a3412;
+}
+
+.host {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  word-break: break-all;
+}
+
+.text, .url, .score {
+  margin: 4px 0 0;
+  color: #44403c;
+  font-size: 14px;
+  word-break: break-all;
+}
+
+.url {
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: 12px;
+}
+
+.reasons {
+  margin: 8px 0 0;
+  padding-left: 18px;
+}
+
+.reasons li {
+  margin: 0 0 8px;
+}
+
+.reasons strong {
+  display: block;
+}
+
+.reasons span {
+  display: block;
+  color: #44403c;
+  font-size: 14px;
+}
+
+footer {
+  padding: 8px 14px 14px;
+}
+
+button {
+  width: 100%;
+  min-height: 42px;
+  border: 0;
+  border-radius: 8px;
+  background: #12355b;
+  color: #fff;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+button:focus-visible {
+  outline: 3px solid #ffd166;
+  outline-offset: 2px;
+}
+
+.privacy {
+  margin: 8px 0 0;
+  color: #57534e;
+  font-size: 13px;
+}
