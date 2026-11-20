@@ -1,0 +1,24 @@
+/* Highlights for risky links. The tooltip and the confirm box live in a
+   shadow root so a page's own CSS does not restyle them. */
+
+a.phishguard-flagged[href] {
+  cursor: help !important;
+  border-radius: 3px !important;
+  text-decoration: underline !important;
+  text-decoration-thickness: 3px !important;
+  outline-offset: 2px !important;
+}
+
+a.phishguard-flagged.phishguard-high[href] {
+  outline: 3px solid #e11d48 !important;
+  text-decoration-color: #e11d48 !important;
+  background-color: rgba(225, 29, 72, 0.14) !important;
+  box-shadow: 0 0 0 2px rgba(225, 29, 72, 0.35) !important;
+}
+
+a.phishguard-flagged.phishguard-caution[href] {
+  outline: 3px solid #c2410c !important;
+  text-decoration-color: #c2410c !important;
+  background-color: rgba(234, 88, 12, 0.16) !important;
+  box-shadow: 0 0 0 2px rgba(194, 65, 12, 0.35) !important;
+}

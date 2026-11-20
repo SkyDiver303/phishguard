@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PhishGuard practice page</title>
+  <style>
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #f6f3ee;
+      color: #1c1917;
+      font: 18px/1.45 "Segoe UI", system-ui, sans-serif;
+    }
+    header, main, footer { width: min(1100px, calc(100% - 32px)); margin: 0 auto; }
+    header { padding: 28px 0 8px; }
+    h1 { margin: 0 0 8px; font-size: 34px; color: #12355b; }
+    .banner {
+      margin: 0 0 16px;
+      padding: 12px 14px;
+      background: #fff8eb;
+      border: 2px solid #f5c16c;
+      border-radius: 12px;
+    }
+    .legend { display: flex; gap: 16px; flex-wrap: wrap; margin: 0 0 18px; }
+    .swatch { display: flex; align-items: center; gap: 8px; }
+    .box { width: 18px; height: 18px; border-radius: 4px; background: #fff; }
+    .box.high { outline: 3px solid #e11d48; background: rgba(225, 29, 72, 0.14); }
+    .box.caution { outline: 3px solid #c2410c; background: rgba(234, 88, 12, 0.16); }
+    .box.safe { outline: 3px solid #d6d3d1; }
+    .columns { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    section {
+      background: #fff;
+      border: 1px solid #e7e5e4;
+      border-radius: 14px;
+      padding: 14px 16px 8px;
+    }
+    h2 { margin: 0 0 8px; font-size: 22px; }
+    ul { list-style: none; margin: 0; padding: 0; }
+    li { margin: 0 0 12px; }
+    a { color: #12355b; font-family: ui-monospace, Consolas, monospace; font-size: 15px; }
+    .expect { margin: 3px 0 0; color: #44403c; font-size: 15px; }
+    .dynamic { margin: 16px 0; }
+    button {
+      min-height: 46px;
+      padding: 8px 14px;
+      border: 0;
+      border-radius: 8px;
+      background: #12355b;
+      color: #fff;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:focus-visible { outline: 3px solid #ffd166; outline-offset: 2px; }
+    #dynamic-slot { margin-top: 12px; }
+    footer { padding: 8px 0 32px; color: #44403c; font-size: 16px; }
+    @media (max-width: 800px) { .columns { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>PhishGuard practice page</h1>
+    <p class="banner">
+      Practice only. The risky links use reserved names such as <strong>.example</strong>
+      and documentation IP addresses (192.0.2.55 and similar). They are not real
+      phishing sites. Do not replace them with real scam links.
+    </p>
+    <div class="legend">
+      <span class="swatch"><span class="box high"></span> Red outline: high risk</span>
+      <span class="swatch"><span class="box caution"></span> Orange outline: caution</span>
+      <span class="swatch"><span class="box safe"></span> No outline: not flagged</span>
+    </div>
+  </header>
+  <main>
+    <div class="columns">
+      <section>
+        <h2>Should stay plain</h2>
+        <ul>
+          <li>
+            <a data-expected="safe" target="_blank" rel="noreferrer noopener" href="https://www.paypal.com/signin">https://www.paypal.com/signin</a>
+            <p class="expect">Real PayPal, including the www subdomain.</p>
+          </li>
+          <li>
+            <a data-expected="safe" target="_blank" rel="noreferrer noopener" href="https://login.paypal.com/signin">https://login.paypal.com/signin</a>
+            <p class="expect">A real PayPal subdomain.</p>
+          </li>
+          <li>
+            <a data-expected="safe" target="_blank" rel="noreferrer noopener" href="https://www.paypal.de/">https://www.paypal.de/</a>
+            <p class="expect">Exact PayPal name on a common country ending.</p>
+          </li>
+          <li>
+            <a data-expected="safe" target="_blank" rel="noreferrer noopener" href="https://accounts.google.com/">https://accounts.google.com/</a>
+            <p class="expect">Real Google accounts host.</p>
+          </li>
+          <li>
+            <a data-expected="safe" target="_blank" rel="noreferrer noopener" href="https://www.apple.com/">https://www.apple.com/</a>
+            <p class="expect">Real Apple.</p>
+          </li>
+          <li>
+            <a data-expected="safe" target="_blank" rel="noreferrer noopener" href="https://www.amazon.com/">https://www.amazon.com/</a>
+            <p class="expect">Real Amazon.</p>
+          </li>
+          <li>
+            <a data-expected="safe" target="_blank" rel="noreferrer noopener" href="https://en.wikipedia.org/wiki/Phishing">https://en.wikipedia.org/wiki/Phishing</a>
+            <p class="expect">A normal article. The word “phishing” is only in the path.</p>
+          </li>
+          <li>
+            <a data-expected="safe" target="_blank" rel="noreferrer noopener" href="http://example.com/welcome">http://example.com/welcome</a>
+            <p class="expect">HTTP only. That clue is too small to flag by itself.</p>
+          </li>
+        </ul>
+      </section>
+      <section>
+        <h2>Should be flagged</h2>
+        <ul>
+          <li>
+            <a data-expected="flagged" target="_blank" rel="noreferrer noopener" href="http://192.0.2.55/login">http://192.0.2.55/login</a>
+            <p class="expect">Raw IP address, and no HTTPS.</p>
+          </li>
+          <li>
+            <a data-expected="flagged" target="_blank" rel="noreferrer noopener" href="https://paypal.com@login.evil.example/secure">https://paypal.com@login.evil.example/secure</a>
+            <p class="expect">The @ sign hides the real host (login.evil.example).</p>
+          </li>
+          <li>
+            <a data-expected="flagged" target="_blank" rel="noreferrer noopener" href="https://paypa1.example/signin">https://paypa1.example/signin</a>
+            <p class="expect">A number 1 standing in for the letter l.</p>
+          </li>
+          <li>
+            <a data-expected="flagged" target="_blank" rel="noreferrer noopener" href="https://micr0soft.example/login">https://micr0soft.example/login</a>
+            <p class="expect">A zero standing in for the letter o.</p>
+          </li>
+          <li>
+            <a data-expected="flagged" target="_blank" rel="noreferrer noopener" href="https://login.paypal.com.secure-update.example/verify">https://login.paypal.com.secure-update.example/verify</a>
+            <p class="expect">PayPal appears first, but the real ending is example.</p>
+          </li>
+          <li>
+            <a data-expected="flagged" target="_blank" rel="noreferrer noopener" href="https://paypal.example/signin">https://paypal.example/signin</a>
+            <p class="expect">The name is exactly paypal, on a fake ending.</p>
+          </li>
+          <li>
+            <a data-expected="flagged" target="_blank" rel="noreferrer noopener" href="https://xn--pypal-4ve.example/account">https://xn--pypal-4ve.example/account</a>
+            <p class="expect">Punycode (xn--). This one decodes to a PayPal lookalike.</p>
+          </li>
+          <li>
+            <a data-expected="flagged" target="_blank" rel="noreferrer noopener" href="https://bit.ly/phishguard-practice">https://bit.ly/phishguard-practice</a>
+            <p class="expect">Short link (caution). bit.ly is a real service. Choose Go back. Do not open it.</p>
+          </li>
+          <li>
+            <a data-expected="flagged" target="_blank" rel="noreferrer noopener" href="https://totally-phishing.example/reset">https://totally-phishing.example/reset</a>
+            <p class="expect">On the editable blocklist in extension/scorer.js.</p>
+          </li>
+          <li>
+            <a data-expected="flagged" target="_blank" rel="noreferrer noopener" href="https://login.verify.account.update.secure.example/reset">https://login.verify.account.update.secure.example/reset</a>
+            <p class="expect">Many extra name parts (caution).</p>
+          </li>
+        </ul>
+      </section>
+    </div>
+    <section class="dynamic">
+      <h2>Links added after the page loads</h2>
+      <p>Gmail and other apps insert links after you open a message. PhishGuard watches for that. Click the button, then look at the new links. You should not need to refresh.</p>
+      <button id="add-links" type="button">Add a new link</button>
+      <ul id="dynamic-slot"></ul>
+    </section>
+  </main>
+  <footer>
+    <p>Open this page from <code>npm run test-page</code> at <code>http://localhost:8765/test/test-page.html</code>. If you open the file directly, Chrome needs “Allow access to file URLs” on the PhishGuard card.</p>
+  </footer>
+  <script>
+    function addPracticeLink(href, expected, note) {
+      const item = document.createElement('li');
+      const link = document.createElement('a');
+      link.dataset.expected = expected;
+      link.target = '_blank';
+      link.rel = 'noreferrer noopener';
+      link.href = href;
+      link.textContent = href;
+      const caption = document.createElement('p');
+      caption.className = 'expect';
+      caption.textContent = note;
+      item.append(link, caption);
+      document.getElementById('dynamic-slot').append(item);
+    }
+
+    document.getElementById('add-links').addEventListener('click', function () {
+      addPracticeLink(
+        'https://chase-secure-verify.example/account?id=42',
+        'flagged',
+        'Added just now. Fake Chase name. This should get an outline.'
+      );
+      addPracticeLink(
+        'https://www.chase.com/',
+        'safe',
+        'Added just now. Real Chase. This should stay plain.'
+      );
+    });
+  </script>
+</body>
+</html>
