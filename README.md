@@ -1,6 +1,6 @@
 # PhishGuard
 
-PhishGuard is a Chrome extension for a high school cybersecurity academy. It reads links on a page, flags ones that *look* like phishing, and explains the clues in plain language. The checks run on your computer. This starter does not upload links anywhere.
+PhishGuard is a Chrome extension for a the Creekside Highschool cybersecurity academy innovation project. The members of the project are as such: Zichen Xu, Sohan lolla, Shyam Shiva, Srihan Taduri, Rushil Rajagopal, Nathan Tran. It reads links on a page, flags ones that *look* like phishing, and explains the clues in plain language. The checks run on your computer. This starter does not upload links anywhere.
 
 It is a teaching tool, not a promise. A flagged link can still be safe. A quiet link can still be a scam. When you are unsure, go back and ask a trusted person.
 
