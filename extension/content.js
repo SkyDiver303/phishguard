@@ -10,6 +10,20 @@
   const scorer = globalThis.PhishGuardScorer;
   if (!scorer || typeof scorer.scoreUrl !== 'function') return;
 
+  let activeLists = {
+    userSafe: [],
+    userReports: [],
+    sharedSafe: [],
+    sharedPhishing: [],
+  };
+
+  function scoreWithLists(url, raw) {
+    const heuristic = scorer.scoreUrl(url, raw);
+    const listsApi = globalThis.PhishGuardLists;
+    if (!listsApi) return heuristic;
+    return listsApi.applyLists(heuristic, activeLists);
+  }
+
   const WIDGET_CSS = [
     ':host { all: initial; }',
     '[hidden] { display: none !important; }',
@@ -199,6 +213,7 @@
     delete anchor.dataset.phishguardLevel;
     delete anchor.dataset.phishguardReasons;
     delete anchor.dataset.phishguardHostname;
+    delete anchor.dataset.phishguardList;
     anchor.removeAttribute('aria-description');
   }
 
@@ -210,7 +225,7 @@
       clearMark(anchor);
       return;
     }
-    const result = scorer.scoreUrl(absolute, raw);
+    const result = scoreWithLists(absolute, raw);
     if (!result.risky) {
       clearMark(anchor);
       return;
@@ -237,6 +252,7 @@
         score: Number(anchor.dataset.phishguardScore || 0),
         level: anchor.dataset.phishguardLevel || 'caution',
         reasons: readReasons(anchor),
+        listDecision: anchor.dataset.phishguardList || '',
       });
     });
     all.sort(function (a, b) { return b.score - a.score; });
@@ -271,6 +287,7 @@
     el.dataset.phishguardLevel = result.level;
     el.dataset.phishguardHostname = result.hostname || '';
     el.dataset.phishguardReasons = JSON.stringify(result.reasons || []);
+    el.dataset.phishguardList = result.listDecision || '';
     const summary = (result.reasons || []).map(function (item) { return item.title; }).join('. ');
     el.setAttribute('aria-description', 'PhishGuard warning. ' + summary);
   }
@@ -304,7 +321,7 @@
       const extracted = extractor.extractUrls(node.nodeValue);
       const risky = [];
       extracted.forEach(function (item) {
-        const result = scorer.scoreUrl(item.url);
+        const result = scoreWithLists(item.url);
         if (result.risky) risky.push({ text: item.text, result: result });
       });
       if (!risky.length || !node.parentNode) return;
@@ -382,7 +399,7 @@
         : found.length + ' addresses found in the selection.';
       checkCard.appendChild(intro);
       found.forEach(function (item) {
-        const result = scorer.scoreUrl(item.url);
+        const result = scoreWithLists(item.url);
         const article = document.createElement('article');
         const level = document.createElement('p');
         level.className = 'level ' + (result.risky ? result.level : 'safe');
@@ -663,5 +680,27 @@
     sendResponse(scanAll());
   });
 
-  scanAll();
+  function refreshLists() {
+    const listsApi = globalThis.PhishGuardLists;
+    if (!listsApi || typeof listsApi.loadAll !== 'function') {
+      scanAll();
+      return Promise.resolve();
+    }
+    return listsApi.loadAll().then(function (lists) {
+      activeLists = lists;
+      scanAll();
+    }).catch(function () {
+      scanAll();
+    });
+  }
+
+  if (chrome.storage && chrome.storage.onChanged) {
+    chrome.storage.onChanged.addListener(function (changes, area) {
+      if (area !== 'local') return;
+      if (!changes.userSafe && !changes.userReports) return;
+      refreshLists();
+    });
+  }
+
+  refreshLists();
 })();

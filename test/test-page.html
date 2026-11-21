@@ -164,6 +164,24 @@
       <p id="select-sample">Please review paypa1.example and also https://www.paypal.com/signin before class. The short link bit.ly/phishguard-practice is hidden.</p>
       <p>Risky addresses that are not links get a dotted underline on their own. In this sentence, paypa1.example and bit.ly/phishguard-practice should be underlined. The real name www.paypal.com should stay plain.</p>
     </section>
+    <section class="dynamic" id="lists">
+      <h2>Lists</h2>
+      <ul>
+        <li>
+          <a data-expected="flagged" target="_blank" rel="noreferrer noopener" href="https://reported-phish.example/login">https://reported-phish.example/login</a>
+          <p class="expect">On the shared phishing list. The address itself looks ordinary, but it is still flagged.</p>
+        </li>
+        <li>
+          <a data-expected="safe" target="_blank" rel="noreferrer noopener" href="https://amazom.example/deals">https://amazom.example/deals</a>
+          <p class="expect">One letter off Amazon, but it is on the shared safe list, so it stays plain.</p>
+        </li>
+        <li>
+          <a data-expected="safe" target="_blank" rel="noreferrer noopener" href="https://club-news.example/weekly">https://club-news.example/weekly</a>
+          <p class="expect">Ordinary practice link. Right-click it and choose <strong>Report as phishing</strong>. The outline should appear. Remove it later on the options page.</p>
+        </li>
+      </ul>
+      <p>Right-click <code>paypa1.example</code> above and choose <strong>Mark as safe</strong> if you want the outline to go away. Your lists are only in this browser. <strong>Your lists</strong> in the popup can export them or open a GitHub suggestion. A maintainer reviews that issue before the shared JSON changes.</p>
+    </section>
     <section class="dynamic">
       <h2>Links added after the page loads</h2>
       <p>Gmail and other apps insert links after you open a message. PhishGuard watches for that. Click the button, then look at the new links. You should not need to refresh.</p>

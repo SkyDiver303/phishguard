@@ -18,6 +18,27 @@ Risky addresses written as plain text (not a blue link) also get a light dotted 
 
 **Try it.** On the practice page, find **Check selected text**. Select that sentence, right-click, and choose **Check with PhishGuard**. You should see three results: the PayPal lookalike, the real PayPal link, and the short link. The lookalike in the next paragraph should already have a dotted underline.
 
+### Version 0.3.0 — Your lists and the shared lists
+
+Right-click a link and choose **Report as phishing** or **Mark as safe**. The popup has the same buttons. Your choices are saved in this browser only.
+
+- A site you marked safe is allowed, even when the automatic clues look bad.
+- A site you reported is flagged, even when the automatic clues look fine.
+- Your choice wins over the shared lists. If you both report a site and mark it safe, the latest click is the one that is saved.
+
+The project also ships two reviewed lists, `data/phishing.json` and `data/safe.json`. The extension loads the copies in `extension/data/` when it starts. Nothing is downloaded from a server.
+
+Open **Your lists** from the popup, or right-click the PhishGuard icon and choose **Options**. You can remove an entry, export a JSON file, or import one. **Suggest for the shared list** opens a GitHub issue on SkyDiver303/phishguard. A maintainer reads it before anyone edits the JSON.
+
+**Try it.** On the practice page, under **Lists**:
+
+- `reported-phish.example` is flagged because it is on the shared phishing list.
+- `amazom.example` looks like Amazon but stays plain because it is on the shared safe list.
+- Right-click `club-news.example` and choose **Report as phishing**. An outline should appear.
+- Right-click `paypa1.example` and choose **Mark as safe**. The outline should go away.
+
+Reload the extension if a right-click item is missing. Remove practice marks on the options page when you are done, or the next test will remember them.
+
 ## Install it in Chrome
 
 1. Install [Google Chrome](https://www.google.com/chrome/) (or another Chromium browser that supports Manifest V3, such as Edge).
@@ -82,12 +103,18 @@ That runs the Node test files in `test/` with Node’s built-in test runner. No 
 phishguard/
 ├── README.md                 this guide
 ├── package.json              npm test and npm run test-page
+├── data/                     shared lists maintainers edit
+│   ├── phishing.json
+│   └── safe.json
 ├── extension/                load THIS folder in Chrome
 │   ├── manifest.json         Manifest V3: name, permissions, files
 │   ├── scorer.js             the points and the blocklist (edit this)
 │   ├── extract.js            finds addresses in selected text
+│   ├── lists.js              personal and shared list rules
+│   ├── options.html          view, remove, export, import, suggest
 │   ├── content.js            highlights links, tooltip, confirm click
 │   ├── content.css           the red and orange outlines
+│   ├── data/                 copies of the shared lists the extension loads
 │   ├── background.js         per-tab badge count
 │   ├── popup.html            the toolbar popup
 │   ├── popup.js
@@ -97,6 +124,7 @@ phishguard/
     ├── samples.js            labeled practice URLs
     ├── scorer.test.js        unit tests for the scorer
     ├── extract.test.js       unit tests for selected text
+    ├── lists.test.js         unit tests for list overrides
     └── test-page.html        the practice page
 ```
 
@@ -118,6 +146,8 @@ phishguard/
 | No HTTPS | 10 | No |
 
 Small clues can stack. `http://a.b.c.example.com/page` is only “several extra parts” (20) plus “no HTTPS” (10), which is exactly 30, so it is a caution. `http://example.com/welcome` is only 10, so it is not flagged.
+
+Lists are checked before those clues. Your safe list always allows. Your report list always flags. The shared safe list allows a site the clues would flag. The shared phishing list flags a site the clues would allow. Your lists win over the shared lists.
 
 ### Brand names, without the false alarms
 
@@ -172,7 +202,7 @@ Heuristic checks, a practice page, and unit tests. Version 0.2.0 adds “Check w
 
 ### Still ahead
 
-- **Shared lists.** A reviewed phishing list and a reviewed safe list, plus a way for you to mark a site yourself. A teacher or maintainer checks suggestions before they are merged. No private server.
+- **Shared lists.** Done in version 0.3.0. Keep reviewing GitHub suggestions before editing the JSON.
 - **Gmail-style scanning.** When an email is open, compare the words of a link with the site it really opens, and warn about a sender address that looks like a fake brand. Read only what is already on the screen. Do not ask for a Gmail password.
 
 ### After that

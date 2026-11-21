@@ -151,6 +151,34 @@ button {
   cursor: pointer;
 }
 
+button.secondary {
+  margin-top: 8px;
+  background: #fff;
+  color: #12355b;
+  border: 2px solid #12355b;
+}
+
+.row-actions {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.row-actions button,
+button.mini {
+  width: auto;
+  flex: 1;
+  min-height: 36px;
+  padding: 6px 8px;
+  font-size: 14px;
+}
+
+.list-note {
+  margin: 6px 0 0;
+  color: #57534e;
+  font-size: 14px;
+}
+
 button:focus-visible {
   outline: 3px solid #ffd166;
   outline-offset: 2px;

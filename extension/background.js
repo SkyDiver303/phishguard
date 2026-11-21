@@ -1,7 +1,9 @@
 // PhishGuard background service worker.
 //
 // The content script counts risky links on a page and sends that count here.
-// This file sets the badge on that tab's toolbar icon. It does not score URLs.
+// This file sets the badge, the right-click menu, and personal list saves.
+
+importScripts('lists.js');
 
 const STORAGE_PREFIX = 'tab:';
 
@@ -72,6 +74,16 @@ function installMenus() {
       title: 'Check with PhishGuard',
       contexts: ['selection'],
     });
+    chrome.contextMenus.create({
+      id: 'phishguard-report-link',
+      title: 'Report as phishing',
+      contexts: ['link'],
+    });
+    chrome.contextMenus.create({
+      id: 'phishguard-safe-link',
+      title: 'Mark as safe',
+      contexts: ['link'],
+    });
   });
 }
 
@@ -82,12 +94,26 @@ chrome.runtime.onInstalled.addListener(function () {
 
 installMenus();
 
-chrome.contextMenus.onClicked.addListener(function (info, tab) {
-  if (!info || info.menuItemId !== 'phishguard-check-selection') return;
+function tellTab(tab, message) {
   if (!tab || tab.id == null) return;
-  const sent = chrome.tabs.sendMessage(tab.id, {
-    type: 'phishguard-check-text',
-    text: info.selectionText || '',
-  });
+  const sent = chrome.tabs.sendMessage(tab.id, message);
   if (sent && typeof sent.catch === 'function') sent.catch(function () {});
+}
+
+chrome.contextMenus.onClicked.addListener(function (info, tab) {
+  if (!info) return;
+  if (info.menuItemId === 'phishguard-check-selection') {
+    tellTab(tab, {
+      type: 'phishguard-check-text',
+      text: info.selectionText || '',
+    });
+    return;
+  }
+  if (info.menuItemId !== 'phishguard-report-link' && info.menuItemId !== 'phishguard-safe-link') return;
+  const listsApi = globalThis.PhishGuardLists;
+  if (!listsApi) return;
+  const kind = info.menuItemId === 'phishguard-safe-link' ? 'safe' : 'report';
+  listsApi.addUserHost(kind, info.linkUrl || '').then(function () {
+    tellTab(tab, { type: 'phishguard-rescan' });
+  });
 });

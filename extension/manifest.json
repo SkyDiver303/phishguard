@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "PhishGuard",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Flags likely phishing links and explains the red flags in plain language.",
   "minimum_chrome_version": "109",
   "icons": {
@@ -22,10 +22,20 @@
     "service_worker": "background.js"
   },
   "permissions": ["storage", "tabs", "contextMenus"],
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "web_accessible_resources": [
+    {
+      "resources": ["data/phishing.json", "data/safe.json"],
+      "matches": ["http://*/*", "https://*/*"]
+    }
+  ],
   "content_scripts": [
     {
       "matches": ["http://*/*", "https://*/*", "file://*/*"],
-      "js": ["scorer.js", "extract.js", "content.js"],
+      "js": ["scorer.js", "extract.js", "lists.js", "content.js"],
       "css": ["content.css"],
       "run_at": "document_idle"
     }
