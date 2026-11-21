@@ -174,8 +174,8 @@ PhishGuard scores links inside the browser. The starter does not send the addres
 ## What this version does not do
 
 - It does not stop you from opening a link. It asks first. You can still choose **Open it anyway**.
-
-Version Alpha 1.00
 - It does not see links drawn inside pictures, or links inside a closed shadow tree on the page.
 - It does not run on `chrome://` pages or the Chrome Web Store. Chrome blocks extensions there.
 - It does not prove a page is safe.
+
+Version Alpha 1.00
