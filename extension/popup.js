@@ -70,7 +70,6 @@ function render(payload) {
     add(card, 'p', 'url', href);
     add(card, 'p', 'score', 'Clue score: ' + (finding.score || 0) + ' (30 flags a link, 45 is high risk)');
     if (finding.listDecision === 'user-report') add(card, 'p', 'list-note', 'On your report list.');
-    if (finding.listDecision === 'shared-phishing') add(card, 'p', 'list-note', 'On the shared phishing list.');
     const actions = add(card, 'div', 'row-actions');
     const reportButton = add(actions, 'button', 'mini', 'Report as phishing');
     reportButton.type = 'button';

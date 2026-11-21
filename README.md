@@ -18,26 +18,28 @@ Risky addresses written as plain text (not a blue link) also get a light dotted 
 
 **Try it.** On the practice page, find **Check selected text**. Select that sentence, right-click, and choose **Check with PhishGuard**. You should see three results: the PayPal lookalike, the real PayPal link, and the short link. The lookalike in the next paragraph should already have a dotted underline.
 
-### Version 0.3.0 — Your lists and the shared lists
+### Version 0.3.0 — Personal report and safe buttons
 
-Right-click a link and choose **Report as phishing** or **Mark as safe**. The popup has the same buttons. Your choices are saved in this browser only.
+Right-click a link and choose **Report as phishing** or **Mark as safe**. The popup has the same buttons. This version also tried a shared class list and a GitHub suggestion. Version 0.5.0 removed both. Use the 0.5.0 steps below.
 
-- A site you marked safe is allowed, even when the automatic clues look bad.
-- A site you reported is flagged, even when the automatic clues look fine.
-- Your choice wins over the shared lists. If you both report a site and mark it safe, the latest click is the one that is saved.
+### Version 0.5.0 — Lists are personal only
 
-The project also ships two reviewed lists, `data/phishing.json` and `data/safe.json`. The extension loads the copies in `extension/data/` when it starts. Nothing is downloaded from a server.
+Each person keeps their own safe list and report list in their own browser. There is no class-wide list and no GitHub button. Nothing is uploaded.
 
-Open **Your lists** from the popup, or right-click the PhishGuard icon and choose **Options**. You can remove an entry, export a JSON file, or import one. **Suggest for the shared list** opens a GitHub issue on SkyDiver303/phishguard. A maintainer reads it before anyone edits the JSON.
+- **Mark as safe** always allows that site, even when the automatic clues look bad.
+- **Report as phishing** always flags that site, even when the automatic clues look fine.
+- If you do both for the same site, the latest click is the one that is saved.
+- The lists are stored with `chrome.storage.local` on this computer. Another browser does not see them until you move a backup file.
 
-**Try it.** On the practice page, under **Lists**:
+Open **Your lists** from the popup, or right-click the PhishGuard icon and choose **Options**. You can type a site name, remove one, export a JSON backup, or import that file on another browser.
 
-- `reported-phish.example` is flagged because it is on the shared phishing list.
-- `amazom.example` looks like Amazon but stays plain because it is on the shared safe list.
-- Right-click `club-news.example` and choose **Report as phishing**. An outline should appear.
-- Right-click `paypa1.example` and choose **Mark as safe**. The outline should go away.
+**Try it.** On the practice page, under **Your lists**:
 
-Reload the extension if a right-click item is missing. Remove practice marks on the options page when you are done, or the next test will remember them.
+- `amazom.example` starts flagged because it is one letter off Amazon. Right-click it and choose **Mark as safe**. The outline should go away.
+- `club-news.example` starts plain. Right-click it and choose **Report as phishing**, or type `club-news.example` on the options page and add it to the report list. An outline should appear.
+- Open **Your lists** and confirm the names are there. Export the file if you want a backup.
+
+Reload the extension if a right-click item is missing. Remove practice marks on the options page when you are done, or this browser will remember them.
 
 ### Version 0.4.0 — Practice inbox
 
@@ -116,19 +118,15 @@ That runs the Node test files in `test/` with Node’s built-in test runner. No 
 phishguard/
 ├── README.md                 this guide
 ├── package.json              npm test and npm run test-page
-├── data/                     shared lists maintainers edit
-│   ├── phishing.json
-│   └── safe.json
 ├── extension/                load THIS folder in Chrome
 │   ├── manifest.json         Manifest V3: name, permissions, files
 │   ├── scorer.js             the points and the blocklist (edit this)
 │   ├── extract.js            finds addresses in selected text
-│   ├── lists.js              personal and shared list rules
+│   ├── lists.js              personal safe and report lists
 │   ├── gmail.js              link-text mismatches and sender checks
-│   ├── options.html          view, remove, export, import, suggest
+│   ├── options.html          add, view, remove, export, import your lists
 │   ├── content.js            highlights links, tooltip, confirm click
 │   ├── content.css           the red and orange outlines
-│   ├── data/                 copies of the shared lists the extension loads
 │   ├── background.js         per-tab badge count
 │   ├── popup.html            the toolbar popup
 │   ├── popup.js
@@ -163,7 +161,7 @@ phishguard/
 
 Small clues can stack. `http://a.b.c.example.com/page` is only “several extra parts” (20) plus “no HTTPS” (10), which is exactly 30, so it is a caution. `http://example.com/welcome` is only 10, so it is not flagged.
 
-Lists are checked before those clues. Your safe list always allows. Your report list always flags. The shared safe list allows a site the clues would flag. The shared phishing list flags a site the clues would allow. Your lists win over the shared lists.
+Your personal lists are checked before those clues. A site you marked safe is always allowed. A site you reported is always flagged. The lists live in this browser (`chrome.storage.local`). They are not a class list.
 
 ### Brand names, without the false alarms
 
@@ -206,7 +204,7 @@ Very short or everyday words (`office`, `live`, `mail`, `irs`) are not keywords,
 Four people, one project. Trade jobs if you want, but someone should own each of these.
 
 1. **Research lead.** Learns how real phishing links are built, using news and official explainers (FTC, CISA), not by attacking anyone. Keeps the brand list, the bait words, and the plain-language reasons honest. Decides which clues are worth points.
-2. **Lists lead.** The team chose rules and shared lists instead of a machine-learning model. This person keeps the reasons honest and, starting in version 0.3.0, reviews suggestions before a hostname is added to the shared lists. Does not collect classmates’ mail.
+2. **Lists lead.** The team chose rules and personal lists instead of a machine-learning model. This person explains how “mark as safe” and “report as phishing” work, and reminds the class that each browser keeps its own lists. Does not collect classmates’ mail.
 3. **Developer.** Owns `extension/`: the scorer, the content script, the badge, and the popup. Keeps it plain JavaScript so the rest of the team can read it. No build step unless the whole team agrees.
 4. **Testing and outreach lead.** Runs `npm test` and the practice page. Tries the extension with students and older adults. Writes down false alarms (real sites that were flagged) and misses (fakes that were quiet). Outreach means teaching people how to spot scams. It does not mean sending phishing mail.
 
@@ -218,7 +216,7 @@ Heuristic checks, a practice page, and unit tests. Version 0.2.0 adds “Check w
 
 ### Still ahead
 
-- **Shared lists.** Done in version 0.3.0. Keep reviewing GitHub suggestions before editing the JSON.
+- **Personal lists.** Done in version 0.5.0. Each browser keeps its own safe list and report list. There is no shared list.
 - **Gmail-style scanning.** Done in version 0.4.0 for the open message on screen. It still does not sign in to Gmail.
 
 ### After that
@@ -227,7 +225,7 @@ A Firefox build, a classroom slide that shows one clue at a time, or a way for t
 
 ## Privacy
 
-PhishGuard scores links inside the browser. It does not send the address to a server, does not read your email password, and does not track other sites in the background. The Gmail check only reads the message already open on the screen. The badge and the popup only know what the content script reported for that tab.
+PhishGuard scores links inside the browser. It does not send the address to a server, does not read your email password, and does not track other sites in the background. Your safe list and report list stay in `chrome.storage.local` on this computer. The Gmail check only reads the message already open on the screen. The badge and the popup only know what the content script reported for that tab.
 
 ## What this version does not do
 

@@ -11,45 +11,46 @@
     <header>
       <img src="icons/icon48.png" alt="" width="48" height="48">
       <div>
-        <h1>PhishGuard lists</h1>
-        <p>Your reports and safe marks stay in this browser. They are not uploaded. A maintainer has to review a GitHub suggestion before it joins the shared lists.</p>
+        <h1>Your PhishGuard lists</h1>
+        <p>These lists belong to this browser only. They are saved with chrome.storage.local and are not uploaded. Another person on another computer has their own lists.</p>
       </div>
     </header>
 
     <section class="panel">
-      <h2>Suggest a hostname</h2>
-      <p>This opens a GitHub issue. It does not change the shared list by itself.</p>
-      <form id="suggest-form">
+      <h2>Add a site</h2>
+      <p>Type a hostname such as <code>paypa1.example</code> or paste a full link. PhishGuard keeps the site name and drops the path.</p>
+      <form id="add-form">
         <label>
-          Hostname
-          <input id="suggest-host" type="text" placeholder="paypa1.example" required>
+          Site
+          <input id="add-host" type="text" placeholder="paypa1.example" required>
         </label>
         <label>
-          Which list?
-          <select id="suggest-kind">
-            <option value="report">Phishing list (always flag)</option>
+          Add it to
+          <select id="add-kind">
+            <option value="report">Report list (always flag)</option>
             <option value="safe">Safe list (always allow)</option>
           </select>
         </label>
-        <button type="submit">Suggest for the shared list</button>
+        <button type="submit">Add to my list</button>
       </form>
     </section>
 
     <section class="columns">
       <section class="panel">
         <h2>You reported these</h2>
-        <p>These are always flagged, even if the automatic clues look fine.</p>
+        <p>Always flagged, even when the automatic clues look fine.</p>
         <ul id="report-list" class="entries"></ul>
       </section>
       <section class="panel">
         <h2>You marked these safe</h2>
-        <p>These are always allowed, even if the automatic clues look bad.</p>
+        <p>Always allowed, even when the automatic clues look bad.</p>
         <ul id="safe-list" class="entries"></ul>
       </section>
     </section>
 
     <section class="panel">
-      <h2>Save a copy or bring a copy back</h2>
+      <h2>Backup or move your lists</h2>
+      <p>Export saves a JSON file on this computer. Import adds those names on this browser. Use that to move lists to another browser. A name that appears in both arrays is saved as a report.</p>
       <div class="row">
         <button id="export" type="button">Export your lists</button>
         <label class="file">
@@ -58,19 +59,6 @@
         </label>
       </div>
       <p id="status" role="status"></p>
-    </section>
-
-    <section class="columns">
-      <section class="panel">
-        <h2>Shared phishing list</h2>
-        <p>Shipped with the extension from <code>data/phishing.json</code>. Read only.</p>
-        <ul id="shared-phish" class="entries readonly"></ul>
-      </section>
-      <section class="panel">
-        <h2>Shared safe list</h2>
-        <p>Shipped with the extension from <code>data/safe.json</code>. Read only.</p>
-        <ul id="shared-safe" class="entries readonly"></ul>
-      </section>
     </section>
   </main>
   <script src="lists.js"></script>

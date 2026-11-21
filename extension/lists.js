@@ -1,22 +1,17 @@
-// Personal lists and the reviewed shared lists.
+// Personal lists saved in this browser only.
 //
-// Your own "mark as safe" always allows the site.
-// Your own "report as phishing" always flags it.
-// The shared safe list allows a site the heuristics would flag.
-// The shared phishing list flags a site the heuristics would allow.
-// Personal choices win over the shared lists. Nothing here is uploaded.
+// "Mark as safe" always allows the site.
+// "Report as phishing" always flags it.
+// Both override the automatic clues. Nothing is uploaded.
 
 (function () {
   const USER_SAFE_KEY = 'userSafe';
   const USER_REPORT_KEY = 'userReports';
-  const SUGGEST_URL = 'https://github.com/SkyDiver303/phishguard/issues/new';
 
   function emptyLists() {
     return {
       userSafe: [],
       userReports: [],
-      sharedSafe: [],
-      sharedPhishing: [],
     };
   }
 
@@ -146,46 +141,10 @@
       return forcedFlag(result, listedReason(
         'user-report',
         'You reported this site',
-        'This hostname is on your personal report list, saved only in this browser. Open PhishGuard options to remove it. It is not sent to a server.'
+        'This hostname is on your personal report list, saved only in this browser with chrome.storage.local. Open PhishGuard options to remove it. It is not sent to a server.'
       ), 'user-report');
     }
-    if (hostListed(host, state.sharedSafe)) return forcedAllow(result, 'shared-safe');
-    if (hostListed(host, state.sharedPhishing)) {
-      return forcedFlag(result, listedReason(
-        'shared-list',
-        'This site is on the shared phishing list',
-        'Maintainers reviewed this hostname and shipped it with PhishGuard. It is not a live download.'
-      ), 'shared-phishing');
-    }
     return result;
-  }
-
-  function suggestIssueUrl(host, kind) {
-    const safe = kind === 'safe';
-    const listName = safe ? 'safe' : 'phishing';
-    const fileName = safe ? 'data/safe.json' : 'data/phishing.json';
-    const copyName = safe ? 'extension/data/safe.json' : 'extension/data/phishing.json';
-    const name = normalizeHost(host) || 'hostname';
-    const title = 'Shared list: ' + (safe ? 'allow ' : 'flag ') + name;
-    const body = [
-      '## Suggestion',
-      '',
-      '- Hostname: `' + name + '`',
-      '- List: ' + listName,
-      '- Why I think this is right:',
-      '',
-      '(Write one or two sentences. Say how you know. Do not paste a classmate\'s private mail.)',
-      '',
-      '## For maintainers',
-      '',
-      'Please review this before editing files. If you agree, add the hostname to `' + fileName + '` and to `' + copyName + '`.',
-      'The extension does not add it by itself. Do not merge a joke report about a real person\'s site.',
-      '',
-    ].join('\n');
-    return SUGGEST_URL
-      + '?template=shared-list.md'
-      + '&title=' + encodeURIComponent(title)
-      + '&body=' + encodeURIComponent(body);
   }
 
   function loadUser() {
@@ -248,37 +207,8 @@
     });
   }
 
-  function loadShared() {
-    if (typeof chrome === 'undefined' || !chrome.runtime || !chrome.runtime.getURL) {
-      return Promise.resolve({ sharedSafe: [], sharedPhishing: [] });
-    }
-    function read(path) {
-      return fetch(chrome.runtime.getURL(path)).then(function (response) {
-        if (!response.ok) throw new Error('missing');
-        return response.json();
-      }).then(function (data) {
-        return (data && data.hosts) || [];
-      }).catch(function () {
-        return [];
-      });
-    }
-    return Promise.all([
-      read('data/safe.json'),
-      read('data/phishing.json'),
-    ]).then(function (pair) {
-      return { sharedSafe: pair[0], sharedPhishing: pair[1] };
-    });
-  }
-
   function loadAll() {
-    return Promise.all([loadUser(), loadShared()]).then(function (pair) {
-      return {
-        userSafe: pair[0].userSafe,
-        userReports: pair[0].userReports,
-        sharedSafe: pair[1].sharedSafe,
-        sharedPhishing: pair[1].sharedPhishing,
-      };
-    });
+    return loadUser();
   }
 
   const api = {
@@ -289,13 +219,11 @@
     removeEntry: removeEntry,
     importEntries: importEntries,
     applyLists: applyLists,
-    suggestIssueUrl: suggestIssueUrl,
     loadUser: loadUser,
     saveUser: saveUser,
     addUserHost: addUserHost,
     removeUserHost: removeUserHost,
     importUserHosts: importUserHosts,
-    loadShared: loadShared,
     loadAll: loadAll,
     USER_SAFE_KEY: USER_SAFE_KEY,
     USER_REPORT_KEY: USER_REPORT_KEY,

@@ -1,6 +1,0 @@
-{
-  "description": "Hostnames maintainers have reviewed. The extension loads the copy in extension/data. These are practice names, not a live feed.",
-  "hosts": [
-    "reported-phish.example"
-  ]
-}
