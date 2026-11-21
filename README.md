@@ -39,6 +39,19 @@ Open **Your lists** from the popup, or right-click the PhishGuard icon and choos
 
 Reload the extension if a right-click item is missing. Remove practice marks on the options page when you are done, or the next test will remember them.
 
+### Version 0.4.0 — Practice inbox
+
+When an email is open on mail.google.com, PhishGuard reads the links already on the screen. It does not sign in and it does not use Gmail’s API. If the visible words look like one site but the link opens another, that is an extra warning. If the sender’s address looks like a fake brand, the banner says so. A banner at the top of the open message sums this up. If Gmail’s layout changes and the banner cannot find the message, the normal link outlines still work.
+
+We cannot log in to a real Gmail account from this project. Use the practice inbox instead.
+
+**Try it.** With `npm run test-page` running, open [http://localhost:8765/test/mock-gmail.html](http://localhost:8765/test/mock-gmail.html).
+
+- The first message is from `security@paypa1.example`. The banner should say the sender looks risky.
+- The PayPal-looking link opens `paypa1.example`. The Microsoft-looking link opens `example.com`. Both should be flagged because the words and the real site do not match.
+- “Your Amazon order” and the real Google link should stay plain.
+- Click **Open a calm message**. The banner should say nothing risky showed up.
+
 ## Install it in Chrome
 
 1. Install [Google Chrome](https://www.google.com/chrome/) (or another Chromium browser that supports Manifest V3, such as Edge).
@@ -95,7 +108,7 @@ The local server above does not need that switch.
 npm test
 ```
 
-That runs the Node test files in `test/` with Node’s built-in test runner. No extra packages. The labeled URLs live in `test/samples.js`. Address picking is tested in `test/extract.test.js`. Add a row or a test when you add a clue, then run `npm test` again.
+That runs the Node test files in `test/` with Node’s built-in test runner. No extra packages. The labeled URLs live in `test/samples.js`. Selected text is tested in `test/extract.test.js`, lists in `test/lists.test.js`, and email mismatches in `test/gmail.test.js`. Add a test when you add a clue, then run `npm test` again.
 
 ## Project structure
 
@@ -111,6 +124,7 @@ phishguard/
 │   ├── scorer.js             the points and the blocklist (edit this)
 │   ├── extract.js            finds addresses in selected text
 │   ├── lists.js              personal and shared list rules
+│   ├── gmail.js              link-text mismatches and sender checks
 │   ├── options.html          view, remove, export, import, suggest
 │   ├── content.js            highlights links, tooltip, confirm click
 │   ├── content.css           the red and orange outlines
@@ -125,7 +139,9 @@ phishguard/
     ├── scorer.test.js        unit tests for the scorer
     ├── extract.test.js       unit tests for selected text
     ├── lists.test.js         unit tests for list overrides
-    └── test-page.html        the practice page
+    ├── gmail.test.js         unit tests for email mismatches
+    ├── test-page.html        the practice page
+    └── mock-gmail.html       a fake inbox, not real Gmail
 ```
 
 ## How scoring works
@@ -203,7 +219,7 @@ Heuristic checks, a practice page, and unit tests. Version 0.2.0 adds “Check w
 ### Still ahead
 
 - **Shared lists.** Done in version 0.3.0. Keep reviewing GitHub suggestions before editing the JSON.
-- **Gmail-style scanning.** When an email is open, compare the words of a link with the site it really opens, and warn about a sender address that looks like a fake brand. Read only what is already on the screen. Do not ask for a Gmail password.
+- **Gmail-style scanning.** Done in version 0.4.0 for the open message on screen. It still does not sign in to Gmail.
 
 ### After that
 
@@ -211,7 +227,7 @@ A Firefox build, a classroom slide that shows one clue at a time, or a way for t
 
 ## Privacy
 
-PhishGuard scores links inside the browser. The starter does not send the address to a server, does not read your email password, and does not track other sites in the background. The badge and the popup only know what the content script reported for that tab.
+PhishGuard scores links inside the browser. It does not send the address to a server, does not read your email password, and does not track other sites in the background. The Gmail check only reads the message already open on the screen. The badge and the popup only know what the content script reported for that tab.
 
 ## What this version does not do
 

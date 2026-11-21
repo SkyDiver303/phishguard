@@ -216,21 +216,35 @@
     });
   }
 
+  // One save at a time. Two quick clicks must not overwrite each other.
+  let writeChain = Promise.resolve();
+  function enqueueWrite(task) {
+    const run = writeChain.then(task, task);
+    writeChain = run.then(function () {}, function () {});
+    return run;
+  }
+
   function addUserHost(kind, host) {
-    return loadUser().then(function (state) {
-      return saveUser(mergeEntry(state, kind, host));
+    return enqueueWrite(function () {
+      return loadUser().then(function (state) {
+        return saveUser(mergeEntry(state, kind, host));
+      });
     });
   }
 
   function removeUserHost(kind, host) {
-    return loadUser().then(function (state) {
-      return saveUser(removeEntry(state, kind, host));
+    return enqueueWrite(function () {
+      return loadUser().then(function (state) {
+        return saveUser(removeEntry(state, kind, host));
+      });
     });
   }
 
   function importUserHosts(incoming) {
-    return loadUser().then(function (state) {
-      return saveUser(importEntries(state, incoming));
+    return enqueueWrite(function () {
+      return loadUser().then(function (state) {
+        return saveUser(importEntries(state, incoming));
+      });
     });
   }
 

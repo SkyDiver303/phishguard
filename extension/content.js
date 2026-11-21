@@ -225,7 +225,8 @@
       clearMark(anchor);
       return;
     }
-    const result = scoreWithLists(absolute, raw);
+    let result = scoreWithLists(absolute, raw);
+    result = withMismatch(anchor, result);
     if (!result.risky) {
       clearMark(anchor);
       return;
@@ -428,10 +429,180 @@
     close.focus();
   }
 
+  function withMismatch(anchor, result) {
+    const gmail = globalThis.PhishGuardGmail;
+    const extractor = globalThis.PhishGuardExtract;
+    if (!gmail || !extractor || !result) return result;
+    if (result.listDecision === 'user-safe' || result.listDecision === 'shared-safe') return result;
+    const mismatch = gmail.linkMismatch(anchor.textContent || '', anchor.href, extractor.extractUrls);
+    if (!mismatch) return result;
+    const reasons = (result.reasons || []).concat([mismatch]);
+    const score = Math.max(result.score || 0, mismatch.weight);
+    let level = 'safe';
+    if (score >= 45) level = 'high';
+    else if (score >= 30) level = 'caution';
+    return {
+      url: result.url,
+      hostname: result.hostname,
+      score: score,
+      level: level,
+      risky: true,
+      reasons: reasons,
+      listDecision: result.listDecision || '',
+      mismatch: true,
+    };
+  }
+
+  function emailRoot() {
+    const mock = document.querySelector('[data-phishguard-email]');
+    if (location.hostname !== 'mail.google.com' && !mock) return null;
+    const selectors = [
+      '[data-phishguard-email]',
+      'div.a3s.aiL',
+      'div.a3s',
+      '[role="main"] [data-message-id]',
+      '[role="main"] [data-legacy-message-id]',
+    ];
+    for (let i = 0; i < selectors.length; i++) {
+      try {
+        const found = document.querySelector(selectors[i]);
+        if (found) return found;
+      } catch (err) {
+        // Ignore a selector this browser does not understand.
+      }
+    }
+    return null;
+  }
+
+  function senderText(el) {
+    if (!el) return '';
+    return el.getAttribute('data-phishguard-sender')
+      || el.getAttribute('email')
+      || el.getAttribute('data-hovercard-id')
+      || el.textContent
+      || '';
+  }
+
+  function readSenderHost() {
+    const gmail = globalThis.PhishGuardGmail;
+    if (!gmail) return '';
+    const root = emailRoot();
+    const texts = [];
+    if (root) {
+      texts.push(root.getAttribute('data-phishguard-sender') || '');
+      try {
+        root.querySelectorAll('[data-phishguard-sender], span[email], [data-hovercard-id], span.gD').forEach(function (el) {
+          texts.push(senderText(el));
+        });
+      } catch (err) {
+        // Keep going. A selector miss is not fatal.
+      }
+      const parent = root.parentElement;
+      if (parent) {
+        try {
+          parent.querySelectorAll('span[email], [data-hovercard-id], [data-phishguard-sender]').forEach(function (el) {
+            texts.push(senderText(el));
+          });
+        } catch (err) {
+          // Ignore.
+        }
+      }
+    }
+    for (let i = 0; i < texts.length; i++) {
+      const host = gmail.senderHost(texts[i]);
+      if (host) return host;
+    }
+    return '';
+  }
+
+  function renderEmailBanner(root, summary) {
+    let banner = root.querySelector('#phishguard-email-banner');
+    if (!banner) {
+      banner = document.createElement('div');
+      banner.id = 'phishguard-email-banner';
+      root.insertBefore(banner, root.firstChild);
+    }
+    const shadow = banner.shadowRoot || banner.attachShadow({ mode: 'open' });
+    shadow.replaceChildren();
+    const box = document.createElement('div');
+    box.style.display = 'block';
+    box.style.margin = '0 0 12px';
+    box.style.padding = '12px 14px';
+    box.style.borderRadius = '10px';
+    box.style.font = '16px/1.45 system-ui, sans-serif';
+    box.style.color = '#1c1917';
+    box.style.background = summary.clean ? '#ecfdf3' : '#fff1f2';
+    box.style.border = summary.clean ? '2px solid #166534' : '2px solid #9f1239';
+
+    const title = document.createElement('strong');
+    title.textContent = 'PhishGuard checked this email';
+    title.style.display = 'block';
+    title.style.marginBottom = '4px';
+    box.appendChild(title);
+
+    if (summary.clean) {
+      const line = document.createElement('p');
+      line.style.margin = '0';
+      line.textContent = 'No risky sender and no risky links showed up. That does not prove the message is safe.';
+      box.appendChild(line);
+    } else {
+      const list = document.createElement('ul');
+      list.style.margin = '6px 0 0';
+      list.style.paddingLeft = '18px';
+      function addItem(text) {
+        const li = document.createElement('li');
+        li.textContent = text;
+        list.appendChild(li);
+      }
+      if (summary.senderRisky) {
+        addItem('The sender address ' + summary.senderHost + ' looks risky'
+          + (summary.senderTitle ? ' (' + summary.senderTitle + ').' : '.'));
+      }
+      if (summary.riskyLinks) {
+        addItem(summary.riskyLinks === 1
+          ? '1 link in this email looks risky.'
+          : summary.riskyLinks + ' links in this email look risky.');
+      }
+      if (summary.mismatches) {
+        addItem(summary.mismatches === 1
+          ? '1 link shows a different site than it opens.'
+          : summary.mismatches + ' links show a different site than they open.');
+      }
+      box.appendChild(list);
+    }
+    shadow.appendChild(box);
+  }
+
+  function updateEmailBanner() {
+    try {
+      const root = emailRoot();
+      if (!root || !globalThis.PhishGuardGmail) {
+        const stale = document.getElementById('phishguard-email-banner');
+        if (stale) stale.remove();
+        return;
+      }
+      const items = [];
+      root.querySelectorAll('a[href]').forEach(function (anchor) {
+        const reasons = anchor.dataset.phishguardReasons || '';
+        items.push({
+          risky: anchor.classList.contains('phishguard-flagged'),
+          mismatch: reasons.indexOf('text-mismatch') !== -1,
+        });
+      });
+      const hostName = readSenderHost();
+      const sender = hostName ? scoreWithLists('https://' + hostName + '/') : null;
+      const summary = globalThis.PhishGuardGmail.summarizeEmail(items, sender);
+      renderEmailBanner(root, summary);
+    } catch (err) {
+      // Gmail changes its page often. Outlines on links still work without the banner.
+    }
+  }
+
   function scanAll() {
     ensureUi();
     document.querySelectorAll('a[href]').forEach(scoreAnchor);
     markPlainText();
+    updateEmailBanner();
     const payload = collectFindings();
     report(payload);
     return payload;
@@ -653,7 +824,9 @@
       mutation.removedNodes.forEach(function (node) { nodes.push(node); });
       for (let n = 0; n < nodes.length; n++) {
         const node = nodes[n];
-        if (node === host || (node.nodeType === 1 && node.classList && node.classList.contains('phishguard-plain'))) continue;
+        if (node === host) continue;
+        if (node.nodeType === 1 && node.id === 'phishguard-email-banner') continue;
+        if (node.nodeType === 1 && node.classList && node.classList.contains('phishguard-plain')) continue;
         if (node.nodeType !== 1) continue;
         interesting = true;
         break;
