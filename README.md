@@ -6,6 +6,18 @@ It is a teaching tool, not a promise. A flagged link can still be safe. A quiet 
 
 There is no build step. The files in `extension/` are the extension.
 
+## Updates
+
+The version in `extension/manifest.json` is the one Chrome shows on the extension card. After you pull new code, reload PhishGuard on `chrome://extensions`, then refresh the page.
+
+### Version 0.2.0 — Check selected text
+
+Highlight words on a page, right-click, and choose **Check with PhishGuard**. The extension looks for web addresses in what you selected, including a bare name like `paypa1.example` that does not start with `http://`. A card on the page lists each address, the risk level, and the reasons in plain language. If the selection has no address, the card says **No URL found**.
+
+Risky addresses written as plain text (not a blue link) also get a light dotted underline.
+
+**Try it.** On the practice page, find **Check selected text**. Select that sentence, right-click, and choose **Check with PhishGuard**. You should see three results: the PayPal lookalike, the real PayPal link, and the short link. The lookalike in the next paragraph should already have a dotted underline.
+
 ## Install it in Chrome
 
 1. Install [Google Chrome](https://www.google.com/chrome/) (or another Chromium browser that supports Manifest V3, such as Edge).
@@ -62,7 +74,7 @@ The local server above does not need that switch.
 npm test
 ```
 
-That runs `test/scorer.test.js` with Node’s built-in test runner. No extra packages. The labeled URLs live in `test/samples.js`. Add a row there when you add a clue or a brand, then run `npm test` again.
+That runs the Node test files in `test/` with Node’s built-in test runner. No extra packages. The labeled URLs live in `test/samples.js`. Address picking is tested in `test/extract.test.js`. Add a row or a test when you add a clue, then run `npm test` again.
 
 ## Project structure
 
@@ -73,6 +85,7 @@ phishguard/
 ├── extension/                load THIS folder in Chrome
 │   ├── manifest.json         Manifest V3: name, permissions, files
 │   ├── scorer.js             the points and the blocklist (edit this)
+│   ├── extract.js            finds addresses in selected text
 │   ├── content.js            highlights links, tooltip, confirm click
 │   ├── content.css           the red and orange outlines
 │   ├── background.js         per-tab badge count
@@ -82,7 +95,8 @@ phishguard/
 │   └── icons/
 └── test/
     ├── samples.js            labeled practice URLs
-    ├── scorer.test.js        unit tests
+    ├── scorer.test.js        unit tests for the scorer
+    ├── extract.test.js       unit tests for selected text
     └── test-page.html        the practice page
 ```
 
@@ -146,22 +160,20 @@ Very short or everyday words (`office`, `live`, `mail`, `irs`) are not keywords,
 Four people, one project. Trade jobs if you want, but someone should own each of these.
 
 1. **Research lead.** Learns how real phishing links are built, using news and official explainers (FTC, CISA), not by attacking anyone. Keeps the brand list, the bait words, and the plain-language reasons honest. Decides which clues are worth points.
-2. **ML lead.** Owns phase 2. Learns a small scikit-learn model, writes down which features it uses, and makes sure the training data is public. Does not collect classmates’ mail.
+2. **Lists lead.** The team chose rules and shared lists instead of a machine-learning model. This person keeps the reasons honest and, starting in version 0.3.0, reviews suggestions before a hostname is added to the shared lists. Does not collect classmates’ mail.
 3. **Developer.** Owns `extension/`: the scorer, the content script, the badge, and the popup. Keeps it plain JavaScript so the rest of the team can read it. No build step unless the whole team agrees.
 4. **Testing and outreach lead.** Runs `npm test` and the practice page. Tries the extension with students and older adults. Writes down false alarms (real sites that were flagged) and misses (fakes that were quiet). Outreach means teaching people how to spot scams. It does not mean sending phishing mail.
 
 ## Roadmap
 
-### Phase 1 — this starter
+### Phase 1 — rules in the browser
 
-Heuristic checks in the browser, a practice page, and unit tests. You are here.
+Heuristic checks, a practice page, and unit tests. Version 0.2.0 adds “Check with PhishGuard” for selected text. The team is not training a machine-learning model. New warnings stay rule-based, with lists a person can read.
 
-### Phase 2
+### Still ahead
 
-- **Train a model.** Download public phishing URLs from [PhishTank](https://www.phishtank.com/) and [OpenPhish](https://openphish.com/), and ordinary popular URLs from the [Tranco](https://tranco-list.eu/) list. Train a scikit-learn model (logistic regression is a good first choice) on clues you can explain: length, symbol counts, HTTPS, suspicious words, and the heuristics you already have. Do not scrape people’s private inboxes.
-- **Port it to the extension.** Export the model’s numbers (for example the coefficients) to a JSON file that `scorer.js` can read. Keep the plain-language reasons. A score with no explanation is not enough for this project.
-- **Gmail scanning.** This version already uses a `MutationObserver`, so links that a page adds later are scanned. Phase 2 can learn Gmail’s habits: links whose real target is hidden until hover, and links Gmail wraps. Still only the page that is open. Do not ask for a password to an email account.
-- **Blocklist updates.** Let a teacher review a fresh public list and load it, instead of typing every hostname by hand. Do not auto-download a list from a random website.
+- **Shared lists.** A reviewed phishing list and a reviewed safe list, plus a way for you to mark a site yourself. A teacher or maintainer checks suggestions before they are merged. No private server.
+- **Gmail-style scanning.** When an email is open, compare the words of a link with the site it really opens, and warn about a sender address that looks like a fake brand. Read only what is already on the screen. Do not ask for a Gmail password.
 
 ### After that
 
@@ -177,5 +189,3 @@ PhishGuard scores links inside the browser. The starter does not send the addres
 - It does not see links drawn inside pictures, or links inside a closed shadow tree on the page.
 - It does not run on `chrome://` pages or the Chrome Web Store. Chrome blocks extensions there.
 - It does not prove a page is safe.
-
-Version Alpha 1.00

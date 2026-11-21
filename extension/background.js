@@ -65,6 +65,29 @@ chrome.tabs.onUpdated.addListener(function (tabId, info) {
   if (info.status === 'loading') clearBadge(tabId);
 });
 
+function installMenus() {
+  chrome.contextMenus.removeAll(function () {
+    chrome.contextMenus.create({
+      id: 'phishguard-check-selection',
+      title: 'Check with PhishGuard',
+      contexts: ['selection'],
+    });
+  });
+}
+
 chrome.runtime.onInstalled.addListener(function () {
   chrome.action.setBadgeText({ text: '' });
+  installMenus();
+});
+
+installMenus();
+
+chrome.contextMenus.onClicked.addListener(function (info, tab) {
+  if (!info || info.menuItemId !== 'phishguard-check-selection') return;
+  if (!tab || tab.id == null) return;
+  const sent = chrome.tabs.sendMessage(tab.id, {
+    type: 'phishguard-check-text',
+    text: info.selectionText || '',
+  });
+  if (sent && typeof sent.catch === 'function') sent.catch(function () {});
 });
