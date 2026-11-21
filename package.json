@@ -1,6 +1,6 @@
 {
   "name": "phishguard",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "description": "PhishGuard — a student Chrome extension that flags likely phishing links and explains the red flags.",
   "scripts": {

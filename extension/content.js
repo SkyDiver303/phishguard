@@ -13,8 +13,6 @@
   let activeLists = {
     userSafe: [],
     userReports: [],
-    sharedSafe: [],
-    sharedPhishing: [],
   };
 
   function scoreWithLists(url, raw) {
@@ -433,7 +431,7 @@
     const gmail = globalThis.PhishGuardGmail;
     const extractor = globalThis.PhishGuardExtract;
     if (!gmail || !extractor || !result) return result;
-    if (result.listDecision === 'user-safe' || result.listDecision === 'shared-safe') return result;
+    if (result.listDecision === 'user-safe') return result;
     const mismatch = gmail.linkMismatch(anchor.textContent || '', anchor.href, extractor.extractUrls);
     if (!mismatch) return result;
     const reasons = (result.reasons || []).concat([mismatch]);

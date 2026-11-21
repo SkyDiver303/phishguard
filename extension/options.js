@@ -1,5 +1,4 @@
-// Options page: view, remove, export, and import personal lists.
-// Suggesting a shared-list change only opens a GitHub issue.
+// Options page: add, view, remove, export, and import personal lists.
 
 const listsApi = globalThis.PhishGuardLists;
 const statusLine = document.getElementById('status');
@@ -22,51 +21,45 @@ function renderHosts(listId, hosts, kind) {
     const name = document.createElement('span');
     name.className = 'host';
     name.textContent = host;
-    item.appendChild(name);
-    if (kind) {
-      const actions = document.createElement('div');
-      actions.className = 'actions';
-      const remove = document.createElement('button');
-      remove.type = 'button';
-      remove.className = 'secondary';
-      remove.textContent = 'Remove';
-      remove.addEventListener('click', function () {
-        listsApi.removeUserHost(kind, host).then(reload);
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'secondary';
+    remove.textContent = 'Remove';
+    remove.addEventListener('click', function () {
+      listsApi.removeUserHost(kind, host).then(function () {
+        setStatus('Removed ' + host + '.');
+        reload();
       });
-      const suggest = document.createElement('button');
-      suggest.type = 'button';
-      suggest.textContent = 'Suggest for the shared list';
-      suggest.addEventListener('click', function () {
-        window.open(listsApi.suggestIssueUrl(host, kind), '_blank', 'noopener');
-      });
-      actions.append(remove, suggest);
-      item.appendChild(actions);
-    }
+    });
+    item.append(name, remove);
     list.appendChild(item);
   });
 }
 
 function reload() {
-  return Promise.all([listsApi.loadUser(), listsApi.loadShared()]).then(function (pair) {
-    renderHosts('report-list', pair[0].userReports, 'report');
-    renderHosts('safe-list', pair[0].userSafe, 'safe');
-    renderHosts('shared-phish', pair[1].sharedPhishing, '');
-    renderHosts('shared-safe', pair[1].sharedSafe, '');
-    return pair[0];
+  return listsApi.loadUser().then(function (state) {
+    renderHosts('report-list', state.userReports, 'report');
+    renderHosts('safe-list', state.userSafe, 'safe');
+    return state;
   });
 }
 
-document.getElementById('suggest-form').addEventListener('submit', function (event) {
+document.getElementById('add-form').addEventListener('submit', function (event) {
   event.preventDefault();
-  const host = document.getElementById('suggest-host').value;
-  const kind = document.getElementById('suggest-kind').value;
-  const normalized = listsApi.normalizeHost(host);
-  if (!normalized || !normalized.includes('.')) {
-    setStatus('Enter a hostname such as paypa1.example.');
+  const input = document.getElementById('add-host');
+  const kind = document.getElementById('add-kind').value;
+  const normalized = listsApi.normalizeHost(input.value);
+  if (!normalized || normalized.indexOf('.') === -1) {
+    setStatus('Enter a site name such as paypa1.example or https://paypa1.example/login.');
     return;
   }
-  window.open(listsApi.suggestIssueUrl(normalized, kind), '_blank', 'noopener');
-  setStatus('A GitHub issue draft opened. A maintainer still has to review it.');
+  listsApi.addUserHost(kind, normalized).then(function () {
+    input.value = '';
+    setStatus(kind === 'safe'
+      ? 'Added ' + normalized + ' to your safe list. It will be allowed.'
+      : 'Added ' + normalized + ' to your report list. It will be flagged.');
+    reload();
+  });
 });
 
 document.getElementById('export').addEventListener('click', function () {
@@ -80,7 +73,7 @@ document.getElementById('export').addEventListener('click', function () {
     link.download = 'phishguard-your-lists.json';
     link.click();
     URL.revokeObjectURL(link.href);
-    setStatus('Downloaded phishguard-your-lists.json. That file stays on this computer until you share it.');
+    setStatus('Downloaded phishguard-your-lists.json. That file stays on this computer until you move it.');
   });
 });
 
@@ -110,5 +103,5 @@ document.getElementById('import').addEventListener('change', function (event) {
 });
 
 reload().catch(function () {
-  setStatus('PhishGuard could not read the lists.');
+  setStatus('PhishGuard could not read your lists.');
 });
