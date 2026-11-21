@@ -4,6 +4,9 @@
 const main = document.getElementById('main');
 const page = document.getElementById('page');
 const rescan = document.getElementById('rescan');
+const optionsButton = document.getElementById('options');
+const pageActions = document.getElementById('page-actions');
+let currentHost = '';
 
 function clear(node) {
   while (node.firstChild) node.removeChild(node.firstChild);
@@ -19,11 +22,16 @@ function add(parent, tag, className, text) {
 
 function pageLabel(tab) {
   if (!tab || !tab.url) return 'This page';
-  try {
+    try {
     const url = new URL(tab.url);
-    if (url.protocol === 'file:') return 'A file on this computer';
-    return url.hostname || tab.url;
+    if (url.protocol === 'file:') {
+      currentHost = '';
+      return 'A file on this computer';
+    }
+    currentHost = url.hostname || '';
+    return currentHost || tab.url;
   } catch (err) {
+    currentHost = '';
     return 'This page';
   }
 }
@@ -61,6 +69,15 @@ function render(payload) {
     if (text && text !== href) add(card, 'p', 'text', text);
     add(card, 'p', 'url', href);
     add(card, 'p', 'score', 'Clue score: ' + (finding.score || 0) + ' (30 flags a link, 45 is high risk)');
+    if (finding.listDecision === 'user-report') add(card, 'p', 'list-note', 'On your report list.');
+    if (finding.listDecision === 'shared-phishing') add(card, 'p', 'list-note', 'On the shared phishing list.');
+    const actions = add(card, 'div', 'row-actions');
+    const reportButton = add(actions, 'button', 'mini', 'Report as phishing');
+    reportButton.type = 'button';
+    reportButton.addEventListener('click', function () { markHost('report', finding.hostname); });
+    const safeButton = add(actions, 'button', 'mini secondary', 'Mark as safe');
+    safeButton.type = 'button';
+    safeButton.addEventListener('click', function () { markHost('safe', finding.hostname); });
     const list = add(card, 'ul', 'reasons');
     (finding.reasons || []).forEach(function (item) {
       const li = document.createElement('li');
@@ -75,6 +92,28 @@ function render(payload) {
   }
 }
 
+async function markHost(kind, host) {
+  const listsApi = globalThis.PhishGuardLists;
+  if (!listsApi || !host) return;
+  await listsApi.addUserHost(kind, host);
+  refresh();
+}
+
+function renderPageActions() {
+  pageActions.replaceChildren();
+  if (!currentHost) {
+    pageActions.hidden = true;
+    return;
+  }
+  pageActions.hidden = false;
+  const reportButton = add(pageActions, 'button', 'mini', 'Report this site');
+  reportButton.type = 'button';
+  reportButton.addEventListener('click', function () { markHost('report', currentHost); });
+  const safeButton = add(pageActions, 'button', 'mini secondary', 'Mark this site safe');
+  safeButton.type = 'button';
+  safeButton.addEventListener('click', function () { markHost('safe', currentHost); });
+}
+
 async function refresh() {
   page.textContent = 'Checking this page…';
   let tab;
@@ -87,6 +126,7 @@ async function refresh() {
   }
 
   page.textContent = pageLabel(tab);
+  renderPageActions();
   if (!tab || tab.id == null) {
     showNote('Open a normal web page, then click the PhishGuard icon.');
     return;
@@ -103,6 +143,10 @@ async function refresh() {
 
 rescan.addEventListener('click', function () {
   refresh();
+});
+
+optionsButton.addEventListener('click', function () {
+  chrome.runtime.openOptionsPage();
 });
 
 refresh();

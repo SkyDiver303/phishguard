@@ -1,0 +1,6 @@
+{
+  "description": "Hostnames maintainers have reviewed as allowed, even if a heuristic would flag them. The extension loads the copy in extension/data.",
+  "hosts": [
+    "amazom.example"
+  ]
+}

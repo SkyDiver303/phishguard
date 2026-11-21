@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PhishGuard practice inbox</title>
+  <style>
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #e7eef6;
+      color: #1c1917;
+      font: 18px/1.45 "Segoe UI", system-ui, sans-serif;
+    }
+    main { width: min(820px, calc(100% - 32px)); margin: 0 auto; padding: 28px 0 48px; }
+    h1 { margin: 0 0 8px; color: #12355b; }
+    .note, .message {
+      background: #fff;
+      border: 1px solid #d6dde6;
+      border-radius: 14px;
+      padding: 16px;
+      margin: 12px 0;
+    }
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; }
+    button {
+      min-height: 44px;
+      padding: 8px 14px;
+      border: 0;
+      border-radius: 8px;
+      background: #12355b;
+      color: #fff;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button.secondary { background: #fff; color: #12355b; border: 2px solid #12355b; }
+    .from { margin: 0 0 8px; font-weight: 700; }
+    a { color: #12355b; }
+    p { margin: 0 0 12px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Practice inbox</h1>
+    <p class="note">This is a fake inbox for the academy. It is not Gmail and it does not sign in to anyone’s mail. PhishGuard should put a banner at the top of the open message. Real Gmail uses different tags; the extension tries several and keeps going if one is missing.</p>
+    <div class="toolbar">
+      <button id="open-risky" type="button">Open the suspicious message</button>
+      <button id="open-calm" class="secondary" type="button">Open a calm message</button>
+    </div>
+    <article id="message" class="message" data-phishguard-email></article>
+    <p><a href="test-page.html">Back to the practice page</a></p>
+  </main>
+  <script>
+    const message = document.getElementById('message');
+
+    function fill(sender, html) {
+      message.setAttribute('data-phishguard-sender', sender);
+      message.innerHTML = html;
+    }
+
+    function risky() {
+      fill('security@paypa1.example', [
+        '<p class="from" data-phishguard-sender="security@paypa1.example">From security@paypa1.example</p>',
+        '<p>Please confirm your account.</p>',
+        '<p><a data-expected="flagged" href="https://paypa1.example/signin">https://www.paypal.com/signin</a></p>',
+        '<p class="expect">The words say PayPal. The link opens paypa1.example.</p>',
+        '<p><a data-expected="flagged" href="https://example.com/login">https://www.microsoft.com/login</a></p>',
+        '<p class="expect">The words say Microsoft. The link opens example.com, which is not Microsoft.</p>',
+        '<p><a data-expected="safe" href="https://www.amazon.com/">Your Amazon order</a></p>',
+        '<p class="expect">Ordinary words, real Amazon link. No mismatch, and not flagged.</p>',
+        '<p><a data-expected="safe" href="https://www.google.com/">https://www.google.com/</a></p>',
+        '<p class="expect">The words and the real site match.</p>',
+      ].join(''));
+    }
+
+    function calm() {
+      fill('teacher@school.edu', [
+        '<p class="from" data-phishguard-sender="teacher@school.edu">From teacher@school.edu</p>',
+        '<p>Please read this before lab.</p>',
+        '<p><a data-expected="safe" href="https://en.wikipedia.org/wiki/Phishing">What phishing means</a></p>',
+      ].join(''));
+    }
+
+    document.getElementById('open-risky').addEventListener('click', risky);
+    document.getElementById('open-calm').addEventListener('click', calm);
+    risky();
+  </script>
+</body>
+</html>

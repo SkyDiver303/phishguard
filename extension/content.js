@@ -10,6 +10,20 @@
   const scorer = globalThis.PhishGuardScorer;
   if (!scorer || typeof scorer.scoreUrl !== 'function') return;
 
+  let activeLists = {
+    userSafe: [],
+    userReports: [],
+    sharedSafe: [],
+    sharedPhishing: [],
+  };
+
+  function scoreWithLists(url, raw) {
+    const heuristic = scorer.scoreUrl(url, raw);
+    const listsApi = globalThis.PhishGuardLists;
+    if (!listsApi) return heuristic;
+    return listsApi.applyLists(heuristic, activeLists);
+  }
+
   const WIDGET_CSS = [
     ':host { all: initial; }',
     '[hidden] { display: none !important; }',
@@ -75,6 +89,45 @@
     '.go-back { border: 0; background: #12355b; color: #fff; }',
     '.open { border: 2px solid #9a3412; background: #fff; color: #9a3412; }',
     'button:focus-visible { outline: 3px solid #ffd166; outline-offset: 2px; }',
+    '.check-card {',
+    '  position: fixed;',
+    '  right: 16px;',
+    '  bottom: 16px;',
+    '  z-index: 2147483646;',
+    '  width: min(380px, calc(100vw - 24px));',
+    '  max-height: min(70vh, 520px);',
+    '  overflow: auto;',
+    '  padding: 14px 14px 12px;',
+    '  background: #fff;',
+    '  color: #1c1917;',
+    '  border: 3px solid #12355b;',
+    '  border-radius: 14px;',
+    '  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24);',
+    '  font: 16px/1.45 "Segoe UI", system-ui, sans-serif;',
+    '  pointer-events: auto;',
+    '}',
+    '.check-card h2 { margin: 0 28px 6px 0; font-size: 18px; color: #12355b; }',
+    '.check-card .close {',
+    '  position: absolute;',
+    '  top: 8px;',
+    '  right: 8px;',
+    '  min-height: 36px;',
+    '  border: 0;',
+    '  background: transparent;',
+    '  color: #12355b;',
+    '  font: inherit;',
+    '  font-weight: 700;',
+    '  cursor: pointer;',
+    '}',
+    '.check-card article { margin: 10px 0 0; padding-top: 8px; border-top: 1px solid #e7e5e4; }',
+    '.check-card .level { margin: 0; font-size: 13px; font-weight: 700; }',
+    '.check-card .level.high { color: #9f1239; }',
+    '.check-card .level.caution { color: #9a3412; }',
+    '.check-card .level.safe { color: #166534; }',
+    '.check-card .host { margin: 2px 0; font-weight: 700; word-break: break-all; }',
+    '.check-card .url { margin: 0; font-family: ui-monospace, Consolas, monospace; font-size: 12px; word-break: break-all; color: #44403c; }',
+    '.check-card ul { margin: 6px 0 0; padding-left: 18px; }',
+    '.check-card li { margin: 0 0 6px; }',
   ].join('\n');
 
   const host = document.createElement('div');
@@ -104,6 +157,13 @@
   tip.hidden = true;
   tip.setAttribute('role', 'tooltip');
   shadow.appendChild(tip);
+
+  const checkCard = document.createElement('div');
+  checkCard.className = 'check-card';
+  checkCard.hidden = true;
+  checkCard.setAttribute('role', 'dialog');
+  checkCard.setAttribute('aria-label', 'PhishGuard selection check');
+  shadow.appendChild(checkCard);
 
   const backdrop = document.createElement('div');
   backdrop.className = 'backdrop';
@@ -140,12 +200,20 @@
     return el.closest('a.phishguard-flagged');
   }
 
+  // Anchors and lightly marked plain-text addresses both use this class.
+  function markedItem(target) {
+    const el = elementFrom(target);
+    if (!el || !el.closest) return null;
+    return el.closest('.phishguard-flagged');
+  }
+
   function clearMark(anchor) {
     anchor.classList.remove('phishguard-flagged', 'phishguard-high', 'phishguard-caution');
     delete anchor.dataset.phishguardScore;
     delete anchor.dataset.phishguardLevel;
     delete anchor.dataset.phishguardReasons;
     delete anchor.dataset.phishguardHostname;
+    delete anchor.dataset.phishguardList;
     anchor.removeAttribute('aria-description');
   }
 
@@ -157,20 +225,13 @@
       clearMark(anchor);
       return;
     }
-    const result = scorer.scoreUrl(absolute, raw);
+    let result = scoreWithLists(absolute, raw);
+    result = withMismatch(anchor, result);
     if (!result.risky) {
       clearMark(anchor);
       return;
     }
-    anchor.classList.add('phishguard-flagged');
-    anchor.classList.toggle('phishguard-high', result.level === 'high');
-    anchor.classList.toggle('phishguard-caution', result.level !== 'high');
-    anchor.dataset.phishguardScore = String(result.score);
-    anchor.dataset.phishguardLevel = result.level;
-    anchor.dataset.phishguardHostname = result.hostname || '';
-    anchor.dataset.phishguardReasons = JSON.stringify(result.reasons || []);
-    const summary = (result.reasons || []).map(function (item) { return item.title; }).join('. ');
-    anchor.setAttribute('aria-description', 'PhishGuard warning. ' + summary);
+    rememberResult(anchor, result);
   }
 
   function readReasons(anchor) {
@@ -192,6 +253,7 @@
         score: Number(anchor.dataset.phishguardScore || 0),
         level: anchor.dataset.phishguardLevel || 'caution',
         reasons: readReasons(anchor),
+        listDecision: anchor.dataset.phishguardList || '',
       });
     });
     all.sort(function (a, b) { return b.score - a.score; });
@@ -218,9 +280,329 @@
     }
   }
 
+  function rememberResult(el, result) {
+    el.classList.add('phishguard-flagged');
+    el.classList.toggle('phishguard-high', result.level === 'high');
+    el.classList.toggle('phishguard-caution', result.level !== 'high');
+    el.dataset.phishguardScore = String(result.score);
+    el.dataset.phishguardLevel = result.level;
+    el.dataset.phishguardHostname = result.hostname || '';
+    el.dataset.phishguardReasons = JSON.stringify(result.reasons || []);
+    el.dataset.phishguardList = result.listDecision || '';
+    const summary = (result.reasons || []).map(function (item) { return item.title; }).join('. ');
+    el.setAttribute('aria-description', 'PhishGuard warning. ' + summary);
+  }
+
+  function markPlainText() {
+    const extractor = globalThis.PhishGuardExtract;
+    if (!extractor || !document.body) return;
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+      acceptNode: function (node) {
+        if (!node.nodeValue || node.nodeValue.trim().length < 4) return NodeFilter.FILTER_REJECT;
+        const parent = node.parentElement;
+        if (!parent || !parent.closest) return NodeFilter.FILTER_REJECT;
+        if (parent.closest('a, script, style, textarea, noscript, .phishguard-plain, #phishguard-root')) {
+          return NodeFilter.FILTER_REJECT;
+        }
+        if (parent.isContentEditable || parent.closest('[contenteditable="true"]')) {
+          return NodeFilter.FILTER_REJECT;
+        }
+        return NodeFilter.FILTER_ACCEPT;
+      },
+    });
+    const nodes = [];
+    let current = walker.nextNode();
+    while (current && nodes.length < 200) {
+      nodes.push(current);
+      current = walker.nextNode();
+    }
+    let wraps = 0;
+    nodes.forEach(function (node) {
+      if (wraps >= 40) return;
+      const extracted = extractor.extractUrls(node.nodeValue);
+      const risky = [];
+      extracted.forEach(function (item) {
+        const result = scoreWithLists(item.url);
+        if (result.risky) risky.push({ text: item.text, result: result });
+      });
+      if (!risky.length || !node.parentNode) return;
+      const text = node.nodeValue;
+      const ranges = [];
+      risky.forEach(function (item) {
+        const start = text.toLowerCase().indexOf(item.text.toLowerCase());
+        if (start < 0) return;
+        ranges.push({ start: start, end: start + item.text.length, item: item });
+      });
+      ranges.sort(function (a, b) { return a.start - b.start; });
+      const fragment = document.createDocumentFragment();
+      let cursor = 0;
+      ranges.forEach(function (range) {
+        if (range.start < cursor) return;
+        if (range.start > cursor) fragment.appendChild(document.createTextNode(text.slice(cursor, range.start)));
+        const span = document.createElement('span');
+        span.className = 'phishguard-plain';
+        span.textContent = text.slice(range.start, range.end);
+        rememberResult(span, range.item.result);
+        fragment.appendChild(span);
+        cursor = range.end;
+      });
+      if (cursor < text.length) fragment.appendChild(document.createTextNode(text.slice(cursor)));
+      node.parentNode.replaceChild(fragment, node);
+      wraps += 1;
+    });
+  }
+
+  function hideCheckCard() {
+    checkCard.hidden = true;
+    checkCard.replaceChildren();
+  }
+
+  function appendReasons(list, reasons) {
+    (reasons || []).forEach(function (item) {
+      const li = document.createElement('li');
+      const strong = document.createElement('strong');
+      strong.textContent = item.title || 'Suspicious link';
+      li.appendChild(strong);
+      if (item.detail) {
+        const detail = document.createElement('div');
+        detail.textContent = item.detail;
+        li.appendChild(detail);
+      }
+      list.appendChild(li);
+    });
+  }
+
+  function showCheckCard(text) {
+    ensureUi();
+    hideTip();
+    const extractor = globalThis.PhishGuardExtract;
+    const found = extractor ? extractor.extractUrls(text) : [];
+    checkCard.replaceChildren();
+
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'close';
+    close.textContent = 'Close';
+    close.addEventListener('click', hideCheckCard);
+
+    const title = document.createElement('h2');
+    title.textContent = 'PhishGuard check';
+    checkCard.append(close, title);
+
+    if (!found.length) {
+      const empty = document.createElement('p');
+      empty.textContent = 'No URL found in the selected text. Try selecting a full link or a site name such as paypa1.example.';
+      checkCard.appendChild(empty);
+    } else {
+      const intro = document.createElement('p');
+      intro.textContent = found.length === 1
+        ? '1 address found in the selection.'
+        : found.length + ' addresses found in the selection.';
+      checkCard.appendChild(intro);
+      found.forEach(function (item) {
+        const result = scoreWithLists(item.url);
+        const article = document.createElement('article');
+        const level = document.createElement('p');
+        level.className = 'level ' + (result.risky ? result.level : 'safe');
+        level.textContent = !result.risky ? 'Looks OK' : result.level === 'high' ? 'High risk' : 'Caution';
+        const hostLine = document.createElement('p');
+        hostLine.className = 'host';
+        hostLine.textContent = result.hostname || item.text;
+        const urlLine = document.createElement('p');
+        urlLine.className = 'url';
+        urlLine.textContent = item.text;
+        article.append(level, hostLine, urlLine);
+        if (result.risky && result.reasons.length) {
+          const list = document.createElement('ul');
+          appendReasons(list, result.reasons);
+          article.appendChild(list);
+        } else if (!result.risky) {
+          const note = document.createElement('p');
+          note.textContent = 'No heuristic red flag on this address. That does not prove it is safe.';
+          article.appendChild(note);
+        }
+        checkCard.appendChild(article);
+      });
+    }
+
+    checkCard.hidden = false;
+    close.focus();
+  }
+
+  function withMismatch(anchor, result) {
+    const gmail = globalThis.PhishGuardGmail;
+    const extractor = globalThis.PhishGuardExtract;
+    if (!gmail || !extractor || !result) return result;
+    if (result.listDecision === 'user-safe' || result.listDecision === 'shared-safe') return result;
+    const mismatch = gmail.linkMismatch(anchor.textContent || '', anchor.href, extractor.extractUrls);
+    if (!mismatch) return result;
+    const reasons = (result.reasons || []).concat([mismatch]);
+    const score = Math.max(result.score || 0, mismatch.weight);
+    let level = 'safe';
+    if (score >= 45) level = 'high';
+    else if (score >= 30) level = 'caution';
+    return {
+      url: result.url,
+      hostname: result.hostname,
+      score: score,
+      level: level,
+      risky: true,
+      reasons: reasons,
+      listDecision: result.listDecision || '',
+      mismatch: true,
+    };
+  }
+
+  function emailRoot() {
+    const mock = document.querySelector('[data-phishguard-email]');
+    if (location.hostname !== 'mail.google.com' && !mock) return null;
+    const selectors = [
+      '[data-phishguard-email]',
+      'div.a3s.aiL',
+      'div.a3s',
+      '[role="main"] [data-message-id]',
+      '[role="main"] [data-legacy-message-id]',
+    ];
+    for (let i = 0; i < selectors.length; i++) {
+      try {
+        const found = document.querySelector(selectors[i]);
+        if (found) return found;
+      } catch (err) {
+        // Ignore a selector this browser does not understand.
+      }
+    }
+    return null;
+  }
+
+  function senderText(el) {
+    if (!el) return '';
+    return el.getAttribute('data-phishguard-sender')
+      || el.getAttribute('email')
+      || el.getAttribute('data-hovercard-id')
+      || el.textContent
+      || '';
+  }
+
+  function readSenderHost() {
+    const gmail = globalThis.PhishGuardGmail;
+    if (!gmail) return '';
+    const root = emailRoot();
+    const texts = [];
+    if (root) {
+      texts.push(root.getAttribute('data-phishguard-sender') || '');
+      try {
+        root.querySelectorAll('[data-phishguard-sender], span[email], [data-hovercard-id], span.gD').forEach(function (el) {
+          texts.push(senderText(el));
+        });
+      } catch (err) {
+        // Keep going. A selector miss is not fatal.
+      }
+      const parent = root.parentElement;
+      if (parent) {
+        try {
+          parent.querySelectorAll('span[email], [data-hovercard-id], [data-phishguard-sender]').forEach(function (el) {
+            texts.push(senderText(el));
+          });
+        } catch (err) {
+          // Ignore.
+        }
+      }
+    }
+    for (let i = 0; i < texts.length; i++) {
+      const host = gmail.senderHost(texts[i]);
+      if (host) return host;
+    }
+    return '';
+  }
+
+  function renderEmailBanner(root, summary) {
+    let banner = root.querySelector('#phishguard-email-banner');
+    if (!banner) {
+      banner = document.createElement('div');
+      banner.id = 'phishguard-email-banner';
+      root.insertBefore(banner, root.firstChild);
+    }
+    const shadow = banner.shadowRoot || banner.attachShadow({ mode: 'open' });
+    shadow.replaceChildren();
+    const box = document.createElement('div');
+    box.style.display = 'block';
+    box.style.margin = '0 0 12px';
+    box.style.padding = '12px 14px';
+    box.style.borderRadius = '10px';
+    box.style.font = '16px/1.45 system-ui, sans-serif';
+    box.style.color = '#1c1917';
+    box.style.background = summary.clean ? '#ecfdf3' : '#fff1f2';
+    box.style.border = summary.clean ? '2px solid #166534' : '2px solid #9f1239';
+
+    const title = document.createElement('strong');
+    title.textContent = 'PhishGuard checked this email';
+    title.style.display = 'block';
+    title.style.marginBottom = '4px';
+    box.appendChild(title);
+
+    if (summary.clean) {
+      const line = document.createElement('p');
+      line.style.margin = '0';
+      line.textContent = 'No risky sender and no risky links showed up. That does not prove the message is safe.';
+      box.appendChild(line);
+    } else {
+      const list = document.createElement('ul');
+      list.style.margin = '6px 0 0';
+      list.style.paddingLeft = '18px';
+      function addItem(text) {
+        const li = document.createElement('li');
+        li.textContent = text;
+        list.appendChild(li);
+      }
+      if (summary.senderRisky) {
+        addItem('The sender address ' + summary.senderHost + ' looks risky'
+          + (summary.senderTitle ? ' (' + summary.senderTitle + ').' : '.'));
+      }
+      if (summary.riskyLinks) {
+        addItem(summary.riskyLinks === 1
+          ? '1 link in this email looks risky.'
+          : summary.riskyLinks + ' links in this email look risky.');
+      }
+      if (summary.mismatches) {
+        addItem(summary.mismatches === 1
+          ? '1 link shows a different site than it opens.'
+          : summary.mismatches + ' links show a different site than they open.');
+      }
+      box.appendChild(list);
+    }
+    shadow.appendChild(box);
+  }
+
+  function updateEmailBanner() {
+    try {
+      const root = emailRoot();
+      if (!root || !globalThis.PhishGuardGmail) {
+        const stale = document.getElementById('phishguard-email-banner');
+        if (stale) stale.remove();
+        return;
+      }
+      const items = [];
+      root.querySelectorAll('a[href]').forEach(function (anchor) {
+        const reasons = anchor.dataset.phishguardReasons || '';
+        items.push({
+          risky: anchor.classList.contains('phishguard-flagged'),
+          mismatch: reasons.indexOf('text-mismatch') !== -1,
+        });
+      });
+      const hostName = readSenderHost();
+      const sender = hostName ? scoreWithLists('https://' + hostName + '/') : null;
+      const summary = globalThis.PhishGuardGmail.summarizeEmail(items, sender);
+      renderEmailBanner(root, summary);
+    } catch (err) {
+      // Gmail changes its page often. Outlines on links still work without the banner.
+    }
+  }
+
   function scanAll() {
     ensureUi();
     document.querySelectorAll('a[href]').forEach(scoreAnchor);
+    markPlainText();
+    updateEmailBanner();
     const payload = collectFindings();
     report(payload);
     return payload;
@@ -383,22 +765,27 @@
 
   document.addEventListener('mouseover', function (event) {
     if (event.target === host) return;
-    const link = flaggedLink(event.target);
+    const link = markedItem(event.target);
     if (link) showTip(link);
     else hideTip();
   }, true);
 
   document.addEventListener('focusin', function (event) {
-    const link = flaggedLink(event.target);
+    const link = markedItem(event.target);
     if (link) showTip(link);
   }, true);
 
   document.addEventListener('focusout', function (event) {
-    const link = flaggedLink(event.target);
+    const link = markedItem(event.target);
     if (link) hideTip();
   }, true);
 
   shadow.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && !checkCard.hidden) {
+      event.preventDefault();
+      hideCheckCard();
+      return;
+    }
     if (backdrop.hidden) return;
     if (event.key === 'Escape') {
       event.preventDefault();
@@ -438,6 +825,8 @@
       for (let n = 0; n < nodes.length; n++) {
         const node = nodes[n];
         if (node === host) continue;
+        if (node.nodeType === 1 && node.id === 'phishguard-email-banner') continue;
+        if (node.nodeType === 1 && node.classList && node.classList.contains('phishguard-plain')) continue;
         if (node.nodeType !== 1) continue;
         interesting = true;
         break;
@@ -454,9 +843,37 @@
   });
 
   chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
-    if (!message || message.type !== 'phishguard-rescan') return;
+    if (!message) return;
+    if (message.type === 'phishguard-check-text') {
+      showCheckCard(message.text || '');
+      sendResponse({ ok: true });
+      return;
+    }
+    if (message.type !== 'phishguard-rescan') return;
     sendResponse(scanAll());
   });
 
-  scanAll();
+  function refreshLists() {
+    const listsApi = globalThis.PhishGuardLists;
+    if (!listsApi || typeof listsApi.loadAll !== 'function') {
+      scanAll();
+      return Promise.resolve();
+    }
+    return listsApi.loadAll().then(function (lists) {
+      activeLists = lists;
+      scanAll();
+    }).catch(function () {
+      scanAll();
+    });
+  }
+
+  if (chrome.storage && chrome.storage.onChanged) {
+    chrome.storage.onChanged.addListener(function (changes, area) {
+      if (area !== 'local') return;
+      if (!changes.userSafe && !changes.userReports) return;
+      refreshLists();
+    });
+  }
+
+  refreshLists();
 })();
